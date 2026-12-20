@@ -1,0 +1,14 @@
+{
+  "name": "tunduk-coffee",
+  "private": true,
+  "version": "1.0.0",
+  "workspaces": ["front", "back"],
+  "scripts": {
+    "dev": "npm run dev --workspace=front",
+    "dev:back": "npm run dev --workspace=back",
+    "build": "npm run build --workspace=front && npm run build --workspace=back",
+    "db:generate": "npm run db:generate --workspace=back",
+    "db:migrate": "npm run db:migrate --workspace=back",
+    "db:seed": "npm run db:seed --workspace=back"
+  }
+}
