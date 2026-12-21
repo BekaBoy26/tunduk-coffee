@@ -3,7 +3,7 @@ import { Lora, Nunito } from 'next/font/google';
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages } from 'next-intl/server';
 import { notFound } from 'next/navigation';
-import '../globals.css';
+import "../globals.css"
 
 const display = Lora({ subsets: ['cyrillic', 'latin'], variable: '--font-display', display: 'swap' });
 const body = Nunito({ subsets: ['cyrillic', 'latin'], variable: '--font-body', display: 'swap' });

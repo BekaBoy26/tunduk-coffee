@@ -6,7 +6,11 @@ import { prisma } from '../src/db';
 async function main() {
   const email = process.env.OWNER_EMAIL?.trim().toLowerCase();
   const password = process.env.OWNER_PASSWORD;
+<<<<<<< HEAD
   if (!email || !password || password.length < 8 || password === 'change-this-before-seeding') throw new Error('Set OWNER_EMAIL and a unique OWNER_PASSWORD of at least 8 characters before seeding.');
+=======
+  if (!email || !password || password.length < 12 || password === 'change-this-before-seeding') throw new Error('Set OWNER_EMAIL and a unique OWNER_PASSWORD of at least 12 characters before seeding.');
+>>>>>>> 68962a2e318dd2d50483616898f960a68bed6da1
   const passwordHash = await bcrypt.hash(password, 12);
   await prisma.user.upsert({ where: { email }, update: { passwordHash, role: 'owner' }, create: { id: randomUUID(), email, passwordHash, role: 'owner', name: 'Владелец Тундук', phone: '+996555123456' } });
   await prisma.setting.upsert({ where: { id: 1 }, update: {}, create: { id: 1 } });

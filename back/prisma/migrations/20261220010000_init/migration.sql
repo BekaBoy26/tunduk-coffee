@@ -8,7 +8,11 @@ CREATE TABLE "menu_categories" ("id" TEXT PRIMARY KEY, "name_ru" TEXT NOT NULL, 
 CREATE TABLE "menu_items" ("id" TEXT PRIMARY KEY, "category_id" TEXT NOT NULL REFERENCES "menu_categories"("id") ON DELETE CASCADE, "name_ru" TEXT NOT NULL, "name_ky" TEXT, "description_ru" TEXT, "description_ky" TEXT, "price" INTEGER NOT NULL, "image_url" TEXT, "tags" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[], "is_available" BOOLEAN NOT NULL DEFAULT true, "sort_order" INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE "gallery_photos" ("id" TEXT PRIMARY KEY, "url" TEXT NOT NULL, "alt_ru" TEXT NOT NULL DEFAULT '', "alt_ky" TEXT, "sort_order" INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE "tables" ("id" TEXT PRIMARY KEY, "name" TEXT NOT NULL, "seats" INTEGER NOT NULL, "is_active" BOOLEAN NOT NULL DEFAULT true);
+<<<<<<< HEAD
 CREATE TABLE "bookings" ("id" TEXT PRIMARY KEY, "user_id" TEXT REFERENCES "users"("id"), "table_id" TEXT NOT NULL REFERENCES "tables"("id"), "starts_at" TIMESTAMP(3) NOT NULL, "ends_at" TIMESTAMP(3) NOT NULL, "guests" INTEGER NOT NULL, "name" TEXT NOT NULL, "phone" TEXT NOT NULL, "comment" TEXT, "status" "BookingStatus" NOT NULL DEFAULT 'pending', "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP);
+=======
+CREATE TABLE "bookings" ("id" TEXT PRIMARY KEY, "user_id" TEXT NOT NULL REFERENCES "users"("id"), "table_id" TEXT NOT NULL REFERENCES "tables"("id"), "starts_at" TIMESTAMP(3) NOT NULL, "ends_at" TIMESTAMP(3) NOT NULL, "guests" INTEGER NOT NULL, "name" TEXT NOT NULL, "phone" TEXT NOT NULL, "comment" TEXT, "status" "BookingStatus" NOT NULL DEFAULT 'pending', "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP);
+>>>>>>> 68962a2e318dd2d50483616898f960a68bed6da1
 CREATE INDEX "bookings_user_id_starts_at_idx" ON "bookings"("user_id", "starts_at");
 CREATE INDEX "bookings_starts_at_status_idx" ON "bookings"("starts_at", "status");
 ALTER TABLE "bookings" ADD CONSTRAINT "bookings_no_active_overlap" EXCLUDE USING gist ("table_id" WITH =, tsrange("starts_at", "ends_at", '[)') WITH &&) WHERE ("status" IN ('pending', 'confirmed'));
