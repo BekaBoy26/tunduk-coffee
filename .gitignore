@@ -1,0 +1,12 @@
+node_modules
+.next
+out
+dist
+.vercel
+.taste-skill
+.impeccable
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
