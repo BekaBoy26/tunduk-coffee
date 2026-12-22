@@ -1,21 +1,21 @@
 # Тундук Coffee
 
-Монорепозиторий лендинга кофейни: Next.js в `front/` и Express API в `back/`.
+Next.js приложение для кофейни: страницы RU/KY, внутренний API, авторизация, бронирование и админка. Prisma подключается к Neon через серверные переменные окружения.
 
 ## Локальный запуск
 
-1. Установить Node.js 20+ и npm.
-2. Создать `back/.env` по `back/.env.example`, заполнить PostgreSQL URL и секреты. Для фронта при необходимости создать `front/.env.local` по `front/.env.example`.
+1. Node.js 20+ и npm.
+2. Создать `.env.local` на основе `.env.example` и задать `DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET`, `OWNER_EMAIL`, `OWNER_PASSWORD`.
 3. `npm install`
-4. `npm run db:generate`, `npm run db:migrate`, `npm run db:seed`
-5. `npm run dev` (фронт) и отдельно `npm run dev:back` (API).
+4. `npm run db:migrate` и `npm run db:seed`
+5. `npm run dev` — сайт и API доступны на `http://localhost:3000`.
 
-Фронт использует `/api/*`; для локальной работы rewrites направляют запросы на `http://localhost:4000`. Порт API по умолчанию — `4000`.
+API маршруты находятся в `src/routes`, обработчики в `src/controllers`, доступ к данным и сессиям в `src/services`. Prisma schema и миграции находятся в `prisma/`.
 
-## Развёртывание
+## Команды
 
-В Vercel создаются два проекта из этого репозитория: `front` (Root Directory `front`) и `back` (Root Directory `back`). В обоих задаются production-переменные из соответствующих `.env.example`. Подключить Neon PostgreSQL и выполнить миграции до включения бронирований.
-
-## Технологии
-
-Next.js App Router, TypeScript, Tailwind, next-intl, Express, Prisma, PostgreSQL.
+- `npm run dev` — локальный сервер
+- `npm run build` — Prisma Client и production сборка
+- `npm start` — production сервер
+- `npm run db:migrate` — применить миграции
+- `npm run db:seed` — заполнить базу
