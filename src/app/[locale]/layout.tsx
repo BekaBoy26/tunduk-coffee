@@ -15,5 +15,5 @@ export async function generateMetadata({ params }: { params: { locale: string } 
 export default async function LocaleLayout({ children, params }: { children: React.ReactNode; params: { locale: string } }) {
   if (!['ru', 'ky'].includes(params.locale)) notFound();
   const messages = await getMessages();
-  return <div lang={params.locale}><ClientLayout messages={messages}>{children}</ClientLayout></div>;
+  return <div lang={params.locale}><ClientLayout locale={params.locale} messages={messages}>{children}</ClientLayout></div>;
 }
