@@ -10,7 +10,17 @@ Next.js приложение для кофейни: страницы RU/KY, вн
 4. `npm run db:migrate` и `npm run db:seed`
 5. `npm run dev` — сайт и API доступны на `http://localhost:3000`.
 
-API маршруты находятся в `src/routes`, обработчики в `src/controllers`, доступ к данным и сессиям в `src/services`. Prisma schema и миграции находятся в `prisma/`.
+## Структура приложения
+
+- `src/app/` — страницы и layout Next.js.
+- `src/routes/` — URL и HTTP-методы API, разложенные по доменам.
+- `src/controllers/` — обработчики публичных запросов, авторизации, бронирований и админки.
+- `src/services/` — Prisma, сессии и ограничение частоты запросов.
+- `src/server/app.ts` — middleware Express и подключение API-маршрутов.
+- `src/pages/api/[...path].ts` — адаптер API для Next.js.
+- `prisma/` — схема, миграции и seed.
+
+API-маршруты собраны в `src/routes/api.routes.ts`; контроллеры и серверная настройка разделены по файлам.
 
 ## Команды
 
