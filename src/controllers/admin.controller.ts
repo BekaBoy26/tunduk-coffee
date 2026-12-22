@@ -11,7 +11,7 @@ const menuInput = z.object({ categoryId: z.string().min(1), nameRu: z.string().m
 export const admin_get_settings: RequestHandler = async (_req, res, next) => { try { res.set('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300'); res.json(await prisma.setting.findUnique({ where: { id: 1 } })); } catch (error) { next(error); } };
 
 export const admin_put_settings: RequestHandler = async (req, res, next) => {
-  try { const schema = z.object({ cafeName: z.string().min(2).max(100).optional(), taglineRu: z.string().max(250).optional(), taglineKy: z.string().max(250).optional(), aboutRu: z.string().max(3000).optional(), aboutKy: z.string().max(3000).optional(), address: z.string().max(250).optional(), phone: z.string().max(40).optional(), whatsapp: z.string().max(60).optional(), telegram: z.string().url().optional(), instagram: z.string().url().optional(), tiktok: z.string().url().optional(), mapUrl: z.string().url().optional(), workingHours: z.record(z.array(z.string())).optional(), bookingDurationMin: z.number().int().min(30).max(360).optional(), autoConfirm: z.boolean().optional() }); const parsed = schema.safeParse(req.body); if (!parsed.success) return sendError(res, 400, 'VALIDATION_ERROR', 'Проверьте настройки кафе'); res.json(await prisma.setting.upsert({ where: { id: 1 }, create: { ...parsed.data, id: 1 }, update: parsed.data })); } catch (error) { next(error); }
+  try { const schema = z.object({ cafeName: z.string().min(2).max(100).optional(), taglineRu: z.string().max(250).optional(), taglineKy: z.string().max(250).optional(), aboutRu: z.string().max(3000).optional(), aboutKy: z.string().max(3000).optional(), address: z.string().max(250).optional(), phone: z.string().max(40).optional(), whatsapp: z.string().max(60).optional(), telegram: z.string().url().optional(), instagram: z.string().url().optional(), tiktok: z.string().url().optional(), mapUrl: z.string().url().optional(), workingHours: z.record(z.string(), z.array(z.string())).optional(), bookingDurationMin: z.number().int().min(30).max(360).optional(), autoConfirm: z.boolean().optional() }); const parsed = schema.safeParse(req.body); if (!parsed.success) return sendError(res, 400, 'VALIDATION_ERROR', 'Проверьте настройки кафе'); res.json(await prisma.setting.upsert({ where: { id: 1 }, create: { ...parsed.data, id: 1 }, update: parsed.data })); } catch (error) { next(error); }
 };
 
 export const admin_get_admin_bookings: RequestHandler = async (req, res, next) => { try { const date = typeof req.query.date === 'string' ? req.query.date : undefined; const status = typeof req.query.status === 'string' ? req.query.status : undefined; res.json(await prisma.booking.findMany({ where: { ...(date ? { startsAt: { gte: bishkekDate(date, '00:00'), lt: bishkekDate(date, '23:59') } } : {}), ...(status && ['pending','confirmed','rejected','cancelled'].includes(status) ? { status: status as 'pending' | 'confirmed' | 'rejected' | 'cancelled' } : {}) }, include: { user: { select: { name: true, email: true } }, table: true }, orderBy: { startsAt: 'asc' } })); } catch (error) { next(error); } };
@@ -21,6 +21,17 @@ export const admin_get_admin_overview: RequestHandler = async (_req, res, next) 
 export const admin_get_admin_tables: RequestHandler = async (_req, res, next) => { try { res.json(await prisma.cafeTable.findMany({ orderBy: { name: 'asc' } })); } catch (error) { next(error); } };
 
 export const admin_get_admin_gallery: RequestHandler = async (_req, res, next) => { try { res.json(await prisma.galleryPhoto.findMany({ orderBy: { sortOrder: 'asc' } })); } catch (error) { next(error); } };
+
+export const admin_get_admin_menu: RequestHandler = async (_req, res, next) => {
+  try {
+    res.json(await prisma.menuCategory.findMany({
+      orderBy: { sortOrder: 'asc' },
+      include: { items: { orderBy: { sortOrder: 'asc' } } }
+    }));
+  } catch (error) {
+    next(error);
+  }
+};
 
 export const admin_patch_admin_bookings_id_status: RequestHandler = async (req, res, next) => { try { const parsed = z.object({ status: z.enum(['confirmed','rejected','cancelled']) }).safeParse(req.body); if (!parsed.success) return sendError(res, 400, 'VALIDATION_ERROR', 'Некорректный статус'); const booking = await prisma.booking.update({ where: { id: String(req.params.id) }, data: { status: parsed.data.status } }); res.json({ booking }); } catch (error) { next(error); } };
 

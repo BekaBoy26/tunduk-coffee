@@ -121,3 +121,12 @@ model Booking {
   @@index([startsAt, status])
   @@map("bookings")
 }
+
+model ApiRateLimit {
+  key     String   @id
+  count   Int      @default(0)
+  resetAt DateTime @map("reset_at")
+
+  @@index([resetAt])
+  @@map("api_rate_limits")
+}

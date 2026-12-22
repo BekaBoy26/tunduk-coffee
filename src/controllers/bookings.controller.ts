@@ -6,6 +6,10 @@ import { prisma } from '../services/database.service';
 import { requireAuth } from '../services/auth.service';
 
 const bookingSchema = z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), time: z.string().regex(/^\d{2}:\d{2}$/), guests: z.number().int().min(1).max(10), name: z.string().trim().min(2).max(80), phone: z.string().regex(/^\+996\s?\d{3}\s?\d{3}\s?\d{3}$/), comment: z.string().max(500).optional() })
+const isIsoDate = (value: string) => {
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+};
 function bishkekDate(date: string, time: string) { return new Date(`${date}T${time}:00+06:00`); }
 function activeAt(start: Date, end: Date) { return { status: { in: ['pending', 'confirmed'] as ('pending' | 'confirmed')[] }, startsAt: { lt: end }, endsAt: { gt: start } }; }
 async function availableSlots(date: string, guests: number, duration: number) {
@@ -25,12 +29,12 @@ async function availableSlots(date: string, guests: number, duration: number) {
 
 export const bookings_get_bookings_availability: RequestHandler = async (req, res, next) => {
   try {
-    const query = z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), guests: z.coerce.number().int().min(1).max(10) }).safeParse(req.query);
+    const query = z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(isIsoDate), guests: z.coerce.number().int().min(1).max(10) }).safeParse(req.query);
     if (!query.success) return sendError(res, 400, 'VALIDATION_ERROR', 'Укажите дату и количество гостей от 1 до 10');
-    const date = new Date(`${query.data.date}T00:00:00+06:00`);
-    const earliest = new Date(); earliest.setHours(0, 0, 0, 0);
-    const latest = new Date(earliest); latest.setDate(latest.getDate() + 30);
-    if (date < earliest || date > latest) return sendError(res, 400, 'DATE_OUT_OF_RANGE', 'Бронь доступна на ближайшие 30 дней');
+    const bishkekOffsetMs = 6 * 60 * 60 * 1000;
+    const today = new Date(Date.now() + bishkekOffsetMs).toISOString().slice(0, 10);
+    const lastDay = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000 + bishkekOffsetMs).toISOString().slice(0, 10);
+    if (query.data.date < today || query.data.date > lastDay) return sendError(res, 400, 'DATE_OUT_OF_RANGE', 'Бронь доступна на ближайшие 30 дней');
     const settings = await prisma.setting.findUnique({ where: { id: 1 } });
     res.json({ slots: await availableSlots(query.data.date, query.data.guests, settings?.bookingDurationMin ?? 90) });
   } catch (error) { next(error); }
@@ -43,7 +47,7 @@ export const bookings_post_bookings: RequestHandler = async (req, res, next) => 
     const start = bishkekDate(parsed.data.date, parsed.data.time);
     const now = new Date();
     const maxDate = new Date(now); maxDate.setDate(maxDate.getDate() + 30);
-    if (start < now || start > maxDate) return sendError(res, 400, 'DATE_OUT_OF_RANGE', 'Выберите дату в ближайшие 30 дней');
+    if (!isIsoDate(parsed.data.date) || start < now || start > maxDate) return sendError(res, 400, 'DATE_OUT_OF_RANGE', 'Выберите дату в ближайшие 30 дней');
     const settings = await prisma.setting.findUnique({ where: { id: 1 } });
     const duration = settings?.bookingDurationMin ?? 90;
     const end = new Date(start.getTime() + duration * 60000);

@@ -8,7 +8,7 @@ import { clearSession, setSession } from '../services/auth.service';
 
 const registerSchema = z.object({ name: z.string().trim().min(2).max(80), email: z.string().trim().email().max(254).transform(value => value.toLowerCase()), phone: z.string().regex(/^\+996\s?\d{3}\s?\d{3}\s?\d{3}$/), password: z.string().min(8).max(128) })
 const loginSchema = z.object({ email: z.string().email().transform(value => value.toLowerCase()), password: z.string().min(1).max(128) })
-const quickAccessSchema = z.object({ email: z.string().trim().email().max(254).transform(value => value.toLowerCase()), password: z.string().min(1).max(128), name: z.string().trim().min(2).max(80).optional(), phone: z.string().regex(/^\+996\s?\d{3}\s?\d{3}\s?\d{3}$/).optional() })
+const quickAccessSchema = z.object({ email: z.string().trim().email().max(254).transform(value => value.toLowerCase()), password: z.string().min(8).max(128), name: z.string().trim().min(2).max(80).optional(), phone: z.string().regex(/^\+996\s?\d{3}\s?\d{3}\s?\d{3}$/).optional() })
 
 export const auth_post_auth_register: RequestHandler = async (req, res, next) => {
   try {
@@ -57,7 +57,7 @@ export const auth_post_auth_quick_access: RequestHandler = async (req, res, next
       }
     } else {
       if (!name || !phone) return sendError(res, 400, 'VALIDATION_ERROR', 'Для нового аккаунта укажите имя и телефон');
-      if (password.length < 6) return sendError(res, 400, 'VALIDATION_ERROR', 'Пароль должен содержать минимум 6 символов');
+      if (password.length < 8) return sendError(res, 400, 'VALIDATION_ERROR', 'Пароль должен содержать минимум 8 символов');
       const passwordHash = await bcrypt.hash(password, 12);
       user = await prisma.user.create({
         data: { name, email, phone, passwordHash, role: 'client' }

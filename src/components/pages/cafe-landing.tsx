@@ -13,6 +13,7 @@ const menuItems = [
   { name: 'Синнабон', detail: 'С корицей и сливочным кремом', price: '210', category: 'sweet', image: 'photo-1509440159596-0249088772ff', tag: true }
 ];
 const photo = (id: string, width = 1000) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${width}&q=85`;
+const galleryImage = (src: string, width = 1200) => src.startsWith('http') ? src : photo(src, width);
 const formatPhone = (value: string) => { const digits = value.replace(/\D/g, '').replace(/^996/, '').slice(0, 9); return digits ? `+996 ${digits.slice(0, 3)}${digits.length > 3 ? ` ${digits.slice(3, 6)}` : ''}${digits.length > 6 ? ` ${digits.slice(6, 9)}` : ''}` : '+996 '; };
 
 export default function CafeLanding() {
@@ -26,7 +27,7 @@ export default function CafeLanding() {
   const [notice, setNotice] = useState('');
   const [bookingOpen, setBookingOpen] = useState(false);
   const [lightbox, setLightbox] = useState<number | null>(null);
-  const [slots, setSlots] = useState(['09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '12:00', '12:30']);
+  const [slots, setSlots] = useState<string[]>([]);
   const [bookingName, setBookingName] = useState('');
   const [bookingPhone, setBookingPhone] = useState('');
   const [busy, setBusy] = useState(false);
@@ -39,6 +40,7 @@ export default function CafeLanding() {
   const [authBusy, setAuthBusy] = useState(false);
   const [user, setUser] = useState<{ name: string; email: string; phone: string; role: string } | null>(null);
   const [dbItems, setDbItems] = useState<typeof menuItems | null>(null);
+  const [dbGallery, setDbGallery] = useState<Array<{ url: string; altRu: string; altKy?: string | null }> | null>(null);
   const [cafeAddress, setCafeAddress] = useState('Бишкек, ул. Исанова, 42');
   const [cafePhone, setCafePhone] = useState('+996555123456');
   const [cafeAbout, setCafeAbout] = useState('');
@@ -47,14 +49,17 @@ export default function CafeLanding() {
   const [cafeWhatsApp, setCafeWhatsApp] = useState('996555123456');
   const [cafeInstagram, setCafeInstagram] = useState('https://instagram.com');
   const items = (dbItems || menuItems).filter(item => category === 'all' || item.category === category || (category === 'sweet' && item.category === 'dessert'));
-  const today = new Date().toISOString().slice(0, 10);
+  const today = new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString().slice(0, 10);
   const switchLocale = locale === 'ru' ? 'ky' : 'ru';
-  const gallery = [
+  const fallbackGallery: Array<[string, string]> = [
     ['photo-1445116572660-236099ec97a0', locale === 'ru' ? 'Утренний свет в зале' : 'Залдагы таңкы жарык'],
     ['photo-1517248135467-4c7edcad34c4', locale === 'ru' ? 'Стол для долгих встреч' : 'Узак жолугушуулар үчүн үстөл'],
     ['photo-1495474472287-4d71bcdd2085', locale === 'ru' ? 'Кофе, сваренный с вниманием' : 'Көңүл коюп демделген кофе'],
     ['photo-1501339847302-ac426a4a7cbb', locale === 'ru' ? 'Вечер под одним шаныраком' : 'Бир шаңырактын астындагы кеч']
   ];
+  const gallery: Array<[string, string]> = dbGallery?.length
+    ? dbGallery.map(item => [item.url, locale === 'ru' ? (item.altRu || 'Интерьер кофейни') : (item.altKy || item.altRu || 'Ички көрүнүш')])
+    : fallbackGallery;
 
   useEffect(() => {
     fetch('/api/auth/me', { credentials: 'include' }).then(async response => response.ok ? (await response.json()).user : null).then(value => { if (value) { setUser(value); setBookingName(value.name); setBookingPhone(value.phone); } }).catch(() => undefined);
@@ -64,10 +69,20 @@ export default function CafeLanding() {
       const mapped = value.flatMap((entry: { id: string; items?: Array<{ id: string; nameRu: string; descriptionRu?: string; price: number; imageUrl?: string; tags?: string[] }> }) => (entry.items || []).map(item => ({ name: item.nameRu, detail: item.descriptionRu || '', price: String(item.price), category: entry.id, image: item.imageUrl?.match(/photo-[a-zA-Z0-9-]+/)?.[0] || 'photo-1461023058943-07fcbe16d735', tag: (item.tags || []).length > 0 })));
       if (mapped.length) setDbItems(mapped as typeof menuItems);
     }).catch(() => undefined);
+    fetch('/api/gallery').then(async response => response.ok ? response.json() : null).then(value => {
+      if (Array.isArray(value) && value.length) setDbGallery(value);
+    }).catch(() => undefined);
   }, [locale]);
   useEffect(() => {
-    if (!date) return;
-    fetch(`/api/bookings/availability?date=${date}&guests=${guests}`).then(async response => response.ok ? response.json() : null).then(value => { if (value && Array.isArray(value.slots)) setSlots(value.slots); }).catch(() => undefined);
+    setTime('');
+    if (!date) { setSlots([]); return; }
+    let current = true;
+    setSlots([]);
+    fetch(`/api/bookings/availability?date=${date}&guests=${guests}`)
+      .then(async response => response.ok ? response.json() : null)
+      .then(value => { if (current && value && Array.isArray(value.slots)) setSlots(value.slots); })
+      .catch(() => { if (current) setSlots([]); });
+    return () => { current = false; };
   }, [date, guests]);
 
   function reserve() {
@@ -180,7 +195,7 @@ export default function CafeLanding() {
     <section className="menu-section" id="menu"><div className="menu-heading"><div><span className="section-label"><span className="label-dot" />{t('menu.label')}</span><h2>{t('menu.title')}</h2></div><a href="#booking" className="round-link" aria-label={t('menu.all')}><ArrowUpRight size={20} /></a></div><div className="menu-toolbar"><div className="menu-tabs" role="tablist" aria-label={t('menu.label')}>{[['all', t('menu.all')], ['coffee', t('menu.coffee')], ['tea', t('menu.tea')], ['breakfast', t('menu.food')], ['sweet', t('menu.sweet')]].map(([key, label]) => <button key={key} role="tab" aria-selected={category === key} className={category === key ? 'active' : ''} onClick={() => setCategory(key)}>{label}</button>)}</div><span className="menu-currency">* {locale === 'ru' ? 'цены в сомах' : 'баалар сом менен'}</span></div><div className="menu-list">{items.map((item, index) => <article className="menu-item" key={item.name}><div className="menu-item-image"><Image src={photo(item.image, 700)} alt={item.name} fill sizes="(max-width: 760px) 42vw, 22vw" />{item.tag && <span className="item-tag">{t('menu.popular')}</span>}</div><div className="menu-item-meta"><div><span className="menu-index">0{index + 1}</span><h3>{item.name}</h3><p>{item.detail}</p></div><span className="menu-price">{item.price} <small>{t('menu.currency')}</small></span></div></article>)}</div><div className="menu-foot"><span className="menu-asterisk">✳</span><p>{locale === 'ru' ? 'Меню меняется вместе с сезоном. Спросите бариста, что особенно хорошо сегодня.' : 'Меню мезгилге жараша өзгөрөт. Бүгүнкү өзгөчө даамды баристадан сураңыз.'}</p><a href="#booking" className="text-link dark-link">{locale === 'ru' ? 'Сесть за стол' : 'Үстөлгө отуруу'} <ArrowRight size={15} /></a></div></section>
 
     <section className="space-section" id="space"><div className="space-backdrop"><Image src={photo('photo-1441986300917-64674bd600d8', 2000)} alt="Тёплый свет в кофейне вечером" fill sizes="100vw" /></div><div className="space-content"><span className="section-label light-label"><span className="label-dot" />{t('space.label')}</span><h2>{t('space.title')}</h2><p>{t('space.body')}</p><a href="#contacts" className="button button-outline">{locale === 'ru' ? 'Посмотреть, как добраться' : 'Кантип келүүнү көрүү'} <ArrowUpRight size={16} /></a></div><div className="space-caption"><span>Жайыңды тап</span><span>02 / КОФЕХАНА</span></div></section>
-    <section className="gallery-section" aria-label={t('space.label')}><div className="gallery-head"><span className="section-label"><span className="label-dot" />{locale === 'ru' ? 'Место в деталях' : 'Жайдын майда көрүнүштөрү'}</span><span>{locale === 'ru' ? 'Взгляните поближе' : 'Жакындан караңыз'}</span></div><div className="gallery-grid">{gallery.map(([id, alt], index) => <button className={`gallery-image gallery-${index + 1}`} key={id} onClick={() => setLightbox(index)} aria-label={alt}><Image src={photo(id, 1200)} alt={alt} fill sizes="(max-width: 700px) 50vw, 30vw" /><span>{alt}</span></button>)}</div></section>
+    <section className="gallery-section" aria-label={t('space.label')}><div className="gallery-head"><span className="section-label"><span className="label-dot" />{locale === 'ru' ? 'Место в деталях' : 'Жайдын майда көрүнүштөрү'}</span><span>{locale === 'ru' ? 'Взгляните поближе' : 'Жакындан караңыз'}</span></div><div className="gallery-grid">{gallery.map(([id, alt], index) => <button className={`gallery-image gallery-${index + 1}`} key={id} onClick={() => setLightbox(index)} aria-label={alt}><Image unoptimized src={galleryImage(id)} alt={alt} fill sizes="(max-width: 700px) 50vw, 30vw" /><span>{alt}</span></button>)}</div></section>
 
     <section className="booking-section" id="booking"><div className="booking-intro"><span className="section-label"><span className="label-dot" />{t('booking.label')}</span><h2>{t('booking.title')}</h2><p>{t('booking.note')}</p><div className="booking-mini-photo"><Image src={photo('photo-1554118811-1e0d58224f24', 800)} alt="Кофейный столик у окна" fill sizes="(max-width: 760px) 80vw, 30vw" /></div></div><div className="booking-form"><div className="form-top"><span>{locale === 'ru' ? 'Выберите место и время' : 'Орунду жана убакытты тандаңыз'}</span><span className="form-step">01 <span>/</span> 02</span></div><label className="field-label" htmlFor="booking-date">{t('booking.date')}</label><div className="date-input"><CalendarDays size={18} /><input id="booking-date" type="date" value={date} min={today} onChange={event => setDate(event.target.value)} /></div><div className="guest-row"><span className="field-label">{t('booking.guests')}</span><div className="guest-control"><button type="button" aria-label="Меньше гостей" onClick={() => setGuests(Math.max(1, guests - 1))}><Minus size={15} /></button><span>{guests}</span><button type="button" aria-label="Больше гостей" onClick={() => setGuests(Math.min(10, guests + 1))}><Plus size={15} /></button></div></div><span className="field-label slots-label">{t('booking.time')}</span><div className="slots">{slots.map(slot => <button type="button" aria-pressed={time === slot} className={time === slot ? 'selected' : ''} key={slot} onClick={() => setTime(slot)}>{slot}</button>)}</div>{notice && <p className="form-notice" role="status">{notice}</p>}<button type="button" onClick={reserve} className="button booking-submit">{user ? (locale === 'ru' ? 'Забронировать в один клик' : 'Бир чыкылдатуу менен брондоо') : t('booking.submit')} <ArrowRight size={17} /></button><p className="booking-fine">{user ? (locale === 'ru' ? `Бронь оформится на: ${user.name} (${user.phone})` : `Брондоо: ${user.name} (${user.phone})`) : (locale === 'ru' ? 'На следующем шаге укажете имя и телефон — аккаунт не нужен.' : 'Кийинки кадамда атыңызды жана телефонуңузду жазыңыз — аккаунт талап кылынбайт.')}</p></div></section>
 
@@ -193,6 +208,6 @@ export default function CafeLanding() {
     <a className="floating-contact" href={`https://wa.me/${cafeWhatsApp.replace(/[^\d]/g, '')}`} target="_blank" rel="noreferrer" aria-label="Написать в WhatsApp"><span className="floating-pulse" />WhatsApp <ArrowUpRight size={14} /></a>
     {bookingOpen && <div className="dialog-backdrop" role="presentation" onClick={() => setBookingOpen(false)}><section className="login-dialog" role="dialog" aria-modal="true" aria-labelledby="booking-dialog-title" onClick={event => event.stopPropagation()}><button className="dialog-close" onClick={() => setBookingOpen(false)} aria-label={locale === 'ru' ? 'Закрыть' : 'Жабуу'}><X size={18} /></button><span className="section-label"><span className="label-dot" />{locale === 'ru' ? 'Столик почти ваш' : 'Үстөл дээрлик сиздики'}</span><h2 id="booking-dialog-title">{locale === 'ru' ? 'Оставьте контакты для брони' : 'Брондоо үчүн байланыш маалыматын калтырыңыз'}</h2><p>{locale === 'ru' ? `Вы выбрали ${date} в ${time}, гостей: ${guests}.` : `Тандалганы: ${date}, ${time}, коноктор: ${guests}.`}</p><label>{locale === 'ru' ? 'Ваше имя' : 'Атыңыз'}<input value={bookingName} onChange={event => setBookingName(event.target.value)} autoComplete="name" required /></label><label>{locale === 'ru' ? 'Телефон' : 'Телефон'}<input type="tel" value={bookingPhone} onChange={event => setBookingPhone(formatPhone(event.target.value))} placeholder="+996 555 123 456" autoComplete="tel" required /></label>{notice && <p className="form-notice" role="alert">{notice}</p>}<button className="button booking-submit" disabled={busy} onClick={() => void submitBooking()}>{busy ? (locale === 'ru' ? 'Отправляем…' : 'Жөнөтүлүүдө…') : (locale === 'ru' ? 'Подтвердить бронь' : 'Брондоону ырастоо')} <ArrowRight size={16} /></button><p className="booking-fine">{locale === 'ru' ? 'Регистрация не нужна.' : 'Катталуу талап кылынбайт.'}</p></section></div>}
     {authOpen && <div className="dialog-backdrop" role="presentation" onClick={() => setAuthOpen(false)}><section className="login-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-title" onClick={event => event.stopPropagation()}><button className="dialog-close" onClick={() => setAuthOpen(false)} aria-label={locale === 'ru' ? 'Закрыть' : 'Жабуу'}><X size={18} /></button><span className="section-label"><span className="label-dot" />{locale === 'ru' ? 'Авторизация' : 'Кирүү'}</span><h2 id="auth-title">{locale === 'ru' ? 'Вход в аккаунт' : 'Аккаунтка кирүү'}</h2><p>{locale === 'ru' ? 'Введите email и пароль. Для нового аккаунта укажите имя и телефон.' : 'Email жана сыр сөздү жазыңыз. Жаңы аккаунт үчүн атыңызды жана телефонуңузду кошуңуз.'}</p><label>Email<input type="email" value={authEmail} onChange={event => setAuthEmail(event.target.value)} placeholder="you@example.com" autoComplete="email" required /></label><label>{locale === 'ru' ? 'Имя (для регистрации)' : 'Атыңыз (катталуу үчүн)'}<input value={authName} onChange={event => setAuthName(event.target.value)} placeholder="Айбек" autoComplete="name" /></label><label>{locale === 'ru' ? 'Телефон (для регистрации)' : 'Телефон (катталуу үчүн)'}<input type="tel" value={authPhone} onChange={event => setAuthPhone(formatPhone(event.target.value))} placeholder="+996 550 555 555" autoComplete="tel" /></label><label>{locale === 'ru' ? 'Пароль' : 'Сыр сөз'}<input type="password" value={authPassword} onChange={event => setAuthPassword(event.target.value)} placeholder="••••••••" autoComplete="current-password" required /></label>{authNotice && <p className="form-notice" role="alert">{authNotice}</p>}<button className="button booking-submit" disabled={authBusy} onClick={() => void authenticate()}>{authBusy ? (locale === 'ru' ? 'Вход…' : 'Кирүү…') : (locale === 'ru' ? 'Войти / Зарегистрироваться' : 'Кирүү / Катталуу')} <ArrowRight size={16} /></button><p className="booking-fine">{locale === 'ru' ? 'Для входа владельца введите email и пароль из настроек.' : 'Ээсинин кирүүсү үчүн жөндөөлөрдөгү email жана сыр сөздү жазыңыз.'}</p></section></div>}
-    {lightbox !== null && <div className="dialog-backdrop gallery-dialog" role="presentation" onClick={() => setLightbox(null)}><section className="lightbox-frame" role="dialog" aria-modal="true" aria-label={gallery[lightbox][1]} onClick={event => event.stopPropagation()}><button className="dialog-close" onClick={() => setLightbox(null)} aria-label="Закрыть"><X size={19} /></button><Image src={photo(gallery[lightbox][0], 1600)} alt={gallery[lightbox][1]} fill sizes="90vw" /><span>{gallery[lightbox][1]}</span></section></div>}
+    {lightbox !== null && <div className="dialog-backdrop gallery-dialog" role="presentation" onClick={() => setLightbox(null)}><section className="lightbox-frame" role="dialog" aria-modal="true" aria-label={gallery[lightbox][1]} onClick={event => event.stopPropagation()}><button className="dialog-close" onClick={() => setLightbox(null)} aria-label="Закрыть"><X size={19} /></button><Image unoptimized src={galleryImage(gallery[lightbox][0], 1600)} alt={gallery[lightbox][1]} fill sizes="90vw" /><span>{gallery[lightbox][1]}</span></section></div>}
   </main>;
 }
