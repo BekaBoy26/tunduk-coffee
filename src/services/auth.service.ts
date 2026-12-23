@@ -2,8 +2,8 @@ import type { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { prisma } from './database.service';
 
-export type SessionUser = { id: string; role: 'client' | 'owner'; name: string; email: string; phone: string };
-declare global { namespace Express { interface Request { user?: SessionUser } } }
+export type SessionUser = { id: string; role: 'client' | 'owner'; name: string; email: string | null; phone: string };
+declare module 'express-serve-static-core' { interface Request { user?: SessionUser } }
 
 const cookieOptions = () => ({ httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax' as const, path: '/', maxAge: 7 * 24 * 60 * 60 * 1000 });
 export function setSession(res: Response, user: SessionUser) {

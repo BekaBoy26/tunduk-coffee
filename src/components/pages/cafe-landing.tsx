@@ -4,7 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
-import { ArrowDown, ArrowRight, ArrowUpRight, CalendarDays, Check, ChevronDown, Clock3, Coffee, Instagram, MapPin, Menu as MenuIcon, Minus, Plus, Sparkles, X } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUpRight, CalendarDays, ChevronDown, Clock3, Coffee, Instagram, MapPin, Menu as MenuIcon, Minus, Plus, Sparkles, X } from 'lucide-react';
 
 const menuItems = [
   { name: 'Флэт уайт', detail: 'Двойной эспрессо · молоко', price: '190', category: 'coffee', image: 'photo-1461023058943-07fcbe16d735', tag: true },
@@ -32,7 +32,6 @@ export default function CafeLanding() {
   const [bookingPhone, setBookingPhone] = useState('');
   const [busy, setBusy] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
-  const [authEmail, setAuthEmail] = useState('');
   const [authName, setAuthName] = useState('');
   const [authPhone, setAuthPhone] = useState('');
   const [authPassword, setAuthPassword] = useState('');
@@ -74,10 +73,8 @@ export default function CafeLanding() {
     }).catch(() => undefined);
   }, [locale]);
   useEffect(() => {
-    setTime('');
-    if (!date) { setSlots([]); return; }
+    if (!date) return;
     let current = true;
-    setSlots([]);
     fetch(`/api/bookings/availability?date=${date}&guests=${guests}`)
       .then(async response => response.ok ? response.json() : null)
       .then(value => { if (current && value && Array.isArray(value.slots)) setSlots(value.slots); })
@@ -120,7 +117,6 @@ export default function CafeLanding() {
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          email: authEmail.trim(),
           password: authPassword,
           name: authName.trim() || undefined,
           phone: authPhone.trim() || undefined
@@ -186,7 +182,7 @@ export default function CafeLanding() {
       <div className="hero-image"><Image src={photo('photo-1445116572660-236099ec97a0', 2000)} alt="Тёплый интерьер кофейни с деревянными столами" fill priority sizes="100vw" /></div>
       <div className="hero-vignette" />
       <div className="hero-content"><p className="hero-eyebrow"><span className="mini-sun"><Sparkles size={13} /></span> {t('hero.eyebrow')} <span className="eyebrow-line" /></p><h1 id="hero-title">{(cafeTagline ? cafeTagline.replace('. ', '.\n') : t('hero.title')).split('\n').map((line, i) => <span key={line}>{line}{i === 0 && <br />}</span>)}</h1><p className="hero-copy">{t('hero.body')}</p><div className="hero-buttons"><a href="#booking" className="button button-light">{t('hero.reserve')} <ArrowRight size={17} /></a><a href="#menu" className="text-link light-link">{t('hero.explore')} <ArrowDown size={15} /></a></div></div>
-      <div className="hero-side-note"><span>42°52' С · Бишкек</span><span className="side-rule" /> <span>Таң эрте · жай темп</span></div>
+      <div className="hero-side-note"><span>42°52&apos; С · Бишкек</span><span className="side-rule" /> <span>Таң эрте · жай темп</span></div>
       <div className="hero-bottom"><span>{t('hero.address')}</span><span className="scroll-cue"><span /> scroll to wander</span><span>01 — 04</span></div>
     </section>
 
@@ -207,7 +203,7 @@ export default function CafeLanding() {
 
     <a className="floating-contact" href={`https://wa.me/${cafeWhatsApp.replace(/[^\d]/g, '')}`} target="_blank" rel="noreferrer" aria-label="Написать в WhatsApp"><span className="floating-pulse" />WhatsApp <ArrowUpRight size={14} /></a>
     {bookingOpen && <div className="dialog-backdrop" role="presentation" onClick={() => setBookingOpen(false)}><section className="login-dialog" role="dialog" aria-modal="true" aria-labelledby="booking-dialog-title" onClick={event => event.stopPropagation()}><button className="dialog-close" onClick={() => setBookingOpen(false)} aria-label={locale === 'ru' ? 'Закрыть' : 'Жабуу'}><X size={18} /></button><span className="section-label"><span className="label-dot" />{locale === 'ru' ? 'Столик почти ваш' : 'Үстөл дээрлик сиздики'}</span><h2 id="booking-dialog-title">{locale === 'ru' ? 'Оставьте контакты для брони' : 'Брондоо үчүн байланыш маалыматын калтырыңыз'}</h2><p>{locale === 'ru' ? `Вы выбрали ${date} в ${time}, гостей: ${guests}.` : `Тандалганы: ${date}, ${time}, коноктор: ${guests}.`}</p><label>{locale === 'ru' ? 'Ваше имя' : 'Атыңыз'}<input value={bookingName} onChange={event => setBookingName(event.target.value)} autoComplete="name" required /></label><label>{locale === 'ru' ? 'Телефон' : 'Телефон'}<input type="tel" value={bookingPhone} onChange={event => setBookingPhone(formatPhone(event.target.value))} placeholder="+996 555 123 456" autoComplete="tel" required /></label>{notice && <p className="form-notice" role="alert">{notice}</p>}<button className="button booking-submit" disabled={busy} onClick={() => void submitBooking()}>{busy ? (locale === 'ru' ? 'Отправляем…' : 'Жөнөтүлүүдө…') : (locale === 'ru' ? 'Подтвердить бронь' : 'Брондоону ырастоо')} <ArrowRight size={16} /></button><p className="booking-fine">{locale === 'ru' ? 'Регистрация не нужна.' : 'Катталуу талап кылынбайт.'}</p></section></div>}
-    {authOpen && <div className="dialog-backdrop" role="presentation" onClick={() => setAuthOpen(false)}><section className="login-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-title" onClick={event => event.stopPropagation()}><button className="dialog-close" onClick={() => setAuthOpen(false)} aria-label={locale === 'ru' ? 'Закрыть' : 'Жабуу'}><X size={18} /></button><span className="section-label"><span className="label-dot" />{locale === 'ru' ? 'Авторизация' : 'Кирүү'}</span><h2 id="auth-title">{locale === 'ru' ? 'Вход в аккаунт' : 'Аккаунтка кирүү'}</h2><p>{locale === 'ru' ? 'Введите email и пароль. Для нового аккаунта укажите имя и телефон.' : 'Email жана сыр сөздү жазыңыз. Жаңы аккаунт үчүн атыңызды жана телефонуңузду кошуңуз.'}</p><label>Email<input type="email" value={authEmail} onChange={event => setAuthEmail(event.target.value)} placeholder="you@example.com" autoComplete="email" required /></label><label>{locale === 'ru' ? 'Имя (для регистрации)' : 'Атыңыз (катталуу үчүн)'}<input value={authName} onChange={event => setAuthName(event.target.value)} placeholder="Айбек" autoComplete="name" /></label><label>{locale === 'ru' ? 'Телефон (для регистрации)' : 'Телефон (катталуу үчүн)'}<input type="tel" value={authPhone} onChange={event => setAuthPhone(formatPhone(event.target.value))} placeholder="+996 550 555 555" autoComplete="tel" /></label><label>{locale === 'ru' ? 'Пароль' : 'Сыр сөз'}<input type="password" value={authPassword} onChange={event => setAuthPassword(event.target.value)} placeholder="••••••••" autoComplete="current-password" required /></label>{authNotice && <p className="form-notice" role="alert">{authNotice}</p>}<button className="button booking-submit" disabled={authBusy} onClick={() => void authenticate()}>{authBusy ? (locale === 'ru' ? 'Вход…' : 'Кирүү…') : (locale === 'ru' ? 'Войти / Зарегистрироваться' : 'Кирүү / Катталуу')} <ArrowRight size={16} /></button><p className="booking-fine">{locale === 'ru' ? 'Для входа владельца введите email и пароль из настроек.' : 'Ээсинин кирүүсү үчүн жөндөөлөрдөгү email жана сыр сөздү жазыңыз.'}</p></section></div>}
+    {authOpen && <div className="dialog-backdrop" role="presentation" onClick={() => setAuthOpen(false)}><section className="login-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-title" onClick={event => event.stopPropagation()}><button className="dialog-close" onClick={() => setAuthOpen(false)} aria-label={locale === 'ru' ? 'Закрыть' : 'Жабуу'}><X size={18} /></button><span className="section-label"><span className="label-dot" />{locale === 'ru' ? 'Авторизация' : 'Кирүү'}</span><h2 id="auth-title">{locale === 'ru' ? 'Вход в аккаунт' : 'Аккаунтка кирүү'}</h2><p>{locale === 'ru' ? 'Введите имя и пароль. Для регистрации укажите также телефон.' : 'Атыңызды жана сыр сөздү жазыңыз. Катталуу үчүн телефонду кошуңуз.'}</p><label>{locale === 'ru' ? 'Имя' : 'Атыңыз'}<input value={authName} onChange={event => setAuthName(event.target.value)} placeholder="Айбек" autoComplete="name" /></label><label>{locale === 'ru' ? 'Телефон (для регистрации)' : 'Телефон'}<input type="tel" value={authPhone} onChange={event => setAuthPhone(formatPhone(event.target.value))} placeholder="+996 550 555 555" autoComplete="tel" /></label><label>{locale === 'ru' ? 'Пароль' : 'Сыр сөз'}<input type="password" value={authPassword} onChange={event => setAuthPassword(event.target.value)} placeholder="••••••••" autoComplete="current-password" required /></label>{authNotice && <p className="form-notice" role="alert">{authNotice}</p>}<button className="button booking-submit" disabled={authBusy} onClick={() => void authenticate()}>{authBusy ? (locale === 'ru' ? 'Вход…' : 'Кирүү…') : (locale === 'ru' ? 'Войти / Зарегистрироваться' : 'Кирүү / Катталуу')} <ArrowRight size={16} /></button><p className="booking-fine">{locale === 'ru' ? 'Для входа владельца введите имя и пароль из настроек.' : 'Ээси кирүү үчүн жөндөөлөрдөгү атын жана сыр сөзүн жазыңыз.'}</p></section></div>}
     {lightbox !== null && <div className="dialog-backdrop gallery-dialog" role="presentation" onClick={() => setLightbox(null)}><section className="lightbox-frame" role="dialog" aria-modal="true" aria-label={gallery[lightbox][1]} onClick={event => event.stopPropagation()}><button className="dialog-close" onClick={() => setLightbox(null)} aria-label="Закрыть"><X size={19} /></button><Image unoptimized src={galleryImage(gallery[lightbox][0], 1600)} alt={gallery[lightbox][1]} fill sizes="90vw" /><span>{gallery[lightbox][1]}</span></section></div>}
   </main>;
 }

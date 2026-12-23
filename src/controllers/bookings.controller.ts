@@ -3,7 +3,6 @@ import type { RequestHandler } from 'express';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../services/database.service';
-import { requireAuth } from '../services/auth.service';
 
 const bookingSchema = z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), time: z.string().regex(/^\d{2}:\d{2}$/), guests: z.number().int().min(1).max(10), name: z.string().trim().min(2).max(80), phone: z.string().regex(/^\+996\s?\d{3}\s?\d{3}\s?\d{3}$/), comment: z.string().max(500).optional() })
 const isIsoDate = (value: string) => {
@@ -13,7 +12,6 @@ const isIsoDate = (value: string) => {
 function bishkekDate(date: string, time: string) { return new Date(`${date}T${time}:00+06:00`); }
 function activeAt(start: Date, end: Date) { return { status: { in: ['pending', 'confirmed'] as ('pending' | 'confirmed')[] }, startsAt: { lt: end }, endsAt: { gt: start } }; }
 async function availableSlots(date: string, guests: number, duration: number) {
-  const first = bishkekDate(date, '08:00');
   const slots: string[] = [];
   const tables = await prisma.cafeTable.findMany({ where: { isActive: true, seats: { gte: guests } }, orderBy: { seats: 'asc' } });
   for (let minutes = 8 * 60; minutes + duration <= 22 * 60; minutes += 30) {

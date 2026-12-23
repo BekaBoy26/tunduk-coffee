@@ -4,11 +4,13 @@ import bcrypt from 'bcryptjs';
 import { prisma } from '../src/services/database.service';
 
 async function main() {
-  const email = process.env.OWNER_EMAIL?.trim().toLowerCase();
+  const name = process.env.OWNER_NAME?.trim() || 'Владелец Тундук';
   const password = process.env.OWNER_PASSWORD;
-  if (!email || !password || password.length < 8 || password === 'change-this-before-seeding') throw new Error('Set OWNER_EMAIL and a unique OWNER_PASSWORD of at least 8 characters before seeding.');
+  if (name.length < 2 || !password || password.length < 8 || password === 'change-this-before-seeding') throw new Error('Set an OWNER_PASSWORD of at least 8 characters before seeding. OWNER_NAME defaults to Владелец Тундук.');
   const passwordHash = await bcrypt.hash(password, 12);
-  await prisma.user.upsert({ where: { email }, update: { passwordHash, role: 'owner' }, create: { id: randomUUID(), email, passwordHash, role: 'owner', name: 'Владелец Тундук', phone: '+996555123456' } });
+  const owner = await prisma.user.findFirst({ where: { role: 'owner' }, orderBy: { createdAt: 'asc' } });
+  if (owner) await prisma.user.update({ where: { id: owner.id }, data: { name, email: null, passwordHash, role: 'owner' } });
+  else await prisma.user.create({ data: { id: randomUUID(), passwordHash, role: 'owner', name, phone: '+996555123456' } });
   await prisma.setting.upsert({ where: { id: 1 }, update: {}, create: { id: 1 } });
 
   const categories = [
