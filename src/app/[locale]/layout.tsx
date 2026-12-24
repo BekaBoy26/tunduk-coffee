@@ -12,7 +12,7 @@ export async function generateMetadata({ params }: LocaleProps): Promise<Metadat
   const ky = locale === 'ky';
   const title = 'Tunduk Coffee';
   const description = ky ? 'Жаңы куурулган кофе, ысык токочтор жана кайра келгиң келген жай.' : 'Кофе свежей обжарки, горячая выпечка и место, куда хочется вернуться. Забронируйте столик в Тундук Coffee.';
-  return { metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://tunduk-coffee.vercel.app'), title, description, alternates: { canonical: `/${locale}`, languages: { ru: '/ru', ky: '/ky' } }, openGraph: { title, description, locale: ky ? 'ky_KG' : 'ru_KG', type: 'website' } };
+  return { metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://tunduk-coffee.vercel.app'), title, description, alternates: { canonical: `/${locale}`, languages: { ru: '/ru', ky: '/ky' } }, openGraph: { title, description, url: `/${locale}`, siteName: title, locale: ky ? 'ky_KG' : 'ru_KG', alternateLocale: ky ? 'ru_KG' : 'ky_KG', type: 'website' }, twitter: { card: 'summary', title, description } };
 }
 
 export default async function LocaleLayout({ children, params }: React.PropsWithChildren<LocaleProps>) {
