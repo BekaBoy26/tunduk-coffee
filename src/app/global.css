@@ -314,3 +314,53 @@ h2 { margin: 18px 0 0; font-size: clamp(42px, 5.2vw, 72px); line-height: 1.06; w
   .table-list { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; } }
+
+/* Small, responsive details for the café experience. */
+@keyframes content-arrive {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes dialog-arrive {
+  from { opacity: 0; transform: translateY(6px) scale(.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.hero-content > * { animation: content-arrive .48s both; }
+.hero-content h1 { animation-delay: .06s; }
+.hero-content .hero-copy { animation-delay: .12s; }
+.hero-content .hero-buttons { animation-delay: .18s; }
+.section-entered h2 { animation: content-arrive .38s ease-out both; }
+.dialog-backdrop .login-dialog, .dialog-backdrop .lightbox-frame { animation: dialog-arrive .2s ease-out both; }
+.site-header a, .site-header button, .button, .text-link, .round-link,
+.menu-tabs button, .slots button, .guest-control button, .dialog-close,
+.admin-actions button, .admin-edit-btn, .cancel-booking, .floating-contact {
+  transition: transform .18s ease, background-color .18s ease, color .18s ease,
+    border-color .18s ease, box-shadow .18s ease;
+}
+.button svg, .text-link svg, .nav-book svg, .round-link svg, .floating-contact svg {
+  transition: transform .18s ease;
+}
+@media (hover: hover) {
+  .button:hover svg, .text-link:hover svg, .nav-book:hover svg, .floating-contact:hover svg { transform: translateX(3px); }
+  .round-link:hover svg { transform: translate(2px, -2px); }
+  .guest-control button:hover, .admin-edit-btn:hover { box-shadow: 0 2px 7px #4a2f2220; }
+  .guest-control button:hover { background: var(--coffee); color: var(--cream); }
+  .desktop-nav a { position: relative; }
+  .desktop-nav a::after {
+    content: ''; position: absolute; bottom: -5px; left: 0; right: 0; height: 1px;
+    background: currentColor; transform: scaleX(0); transform-origin: left;
+    transition: transform .18s ease;
+  }
+  .desktop-nav a:hover::after { transform: scaleX(1); }
+  .menu-item-image, .gallery-image { transition: box-shadow .2s ease; }
+  .menu-item:hover .menu-item-image, .gallery-image:hover { box-shadow: 0 5px 15px #49332620; }
+  .floating-contact:hover { transform: translateY(-2px); box-shadow: 0 8px 20px #1b251d40; }
+}
+button:active:not(:disabled), .button:active, .nav-book:active, .round-link:active,
+.floating-contact:active { transform: scale(.97); }
+button:disabled { cursor: not-allowed; }
+.date-input:focus-within { border-color: var(--sage); }
+.booking-form { border: 1px solid #e4d7c7; }
+.perk-symbol { transition: background-color .18s ease, color .18s ease; }
+@media (hover: hover) {
+  .perks > div:hover .perk-symbol { color: var(--cream); background: var(--sage); }
+}

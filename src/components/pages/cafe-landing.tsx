@@ -61,6 +61,20 @@ export default function CafeLanding() {
     : fallbackGallery;
 
   useEffect(() => {
+    if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('section-entered');
+          observer.unobserve(entry.target);
+        }
+      }
+    }, { threshold: 0.08 });
+    document.querySelectorAll('.about, .menu-section, .space-section, .gallery-section, .booking-section, .reviews-section, .contact-section').forEach(section => observer.observe(section));
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
     fetch('/api/auth/me', { credentials: 'include' }).then(async response => response.ok ? (await response.json()).user : null).then(value => { if (value) { setUser(value); setBookingName(value.name); setBookingPhone(value.phone); } }).catch(() => undefined);
     fetch('/api/settings').then(async response => response.ok ? response.json() : null).then(value => { if (value) { if (value.address) setCafeAddress(value.address); if (value.phone) setCafePhone(value.phone); if (value.aboutRu) setCafeAbout(locale === 'ru' ? value.aboutRu : (value.aboutKy || value.aboutRu)); if (value.taglineRu) setCafeTagline(locale === 'ru' ? value.taglineRu : (value.taglineKy || value.taglineRu)); if (value.mapUrl) setCafeMap(value.mapUrl); if (value.whatsapp) setCafeWhatsApp(value.whatsapp); if (value.instagram) setCafeInstagram(value.instagram); } }).catch(() => undefined);
     fetch('/api/menu').then(async response => response.ok ? response.json() : null).then(value => {
