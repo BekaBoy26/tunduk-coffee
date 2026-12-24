@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
+import { siteUrl } from '@/lib/site-url';
 export default function sitemap(): MetadataRoute.Sitemap {
-  const base = process.env.NEXT_PUBLIC_SITE_URL || 'https://tunduk-coffee.vercel.app';
+  const base = siteUrl();
   return ['ru', 'ky'].map(locale => ({ url: `${base}/${locale}`, alternates: { languages: { ru: `${base}/ru`, ky: `${base}/ky` } } }));
 }
